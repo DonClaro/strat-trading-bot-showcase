@@ -1,208 +1,142 @@
-What the Bot Does
+# STRAT Trading Bot | Market Analytics & Automation
 
-Scans 15-minute price action for STRAT candle sequences (e.g., 2-1-2, 3-1-2, 1-2-2, 2-2, 3-2-2)
+**Independent Python engineering project** · Market data processing · Quantitative analytics · Event-driven notifications
 
-Posts Discord alerts with:
+A database-backed research and decision-support application that automates the detection of market price-action patterns, enriches signals with options analytics and contextual indicators, and delivers structured alerts through Discord.
 
-Pattern + direction (Bullish/Bearish)
+This project demonstrates my approach to solving a data-intensive problem through modular software design, external data integration, scheduled workflows, analytical modeling, and historical outcome tracking.
 
-Underlying price
+> **Repository scope:** This is a public technical showcase. The underlying application source code remains private. The documentation describes the system's design and documented capabilities; it does not establish independently verified trading performance.
 
-Suggested options contract (Call/Put, strike, expiry)
+## Overview
 
-Bid/Ask, OI, option volume, IV
+Manual market monitoring requires collecting data, identifying patterns, evaluating context, and recording results consistently. This application brings those activities into a repeatable analytical pipeline, with a persistent record of detected signals for subsequent evaluation.
 
-Greeks (Delta/Theta/Gamma/Vega when available)
+| Capability | Technical contribution |
+| --- | --- |
+| Pattern recognition | Rule-based classification of candlesticks and detection of STRAT sequences |
+| Data integration | Retrieval of market data and options-chain information |
+| Quantitative analytics | Black–Scholes-based calculations of options sensitivities when inputs are available |
+| Workflow automation | Scheduled scans, market-session checks, and manual Discord controls |
+| Data persistence | SQLite-backed signal logging and historical outcome tracking |
+| Decision support | Contextual indicators, historical confidence grades, and structured notifications |
+| Visualization | Optional annotated candlestick charts |
 
-Exit plan: SL + TP1/TP2/TP3 (stock-based levels)
+## System architecture
 
-Context signals (trend/volume/earnings/correlation)
+The following diagram presents the application's high-level documented workflow, not proprietary implementation details.
 
-Confidence grade (A+ → C+) based on historical outcomes
+```mermaid
+flowchart TD
+    A["APScheduler / manual Discord trigger"] --> B["Market session checks"]
+    B -->|Eligible session| C["Market data and options chains"]
+    C --> D["Python analytics and pattern detection"]
+    D --> E["Options metrics and contextual indicators"]
+    E --> F["Signal record and research levels"]
+    F --> G[("SQLite signal history")]
+    G --> H["Historical confidence grading"]
+    F --> H
+    H --> I["Alert formatting and optional chart"]
+    I --> J["Discord notifications"]
+    K["Scheduled outcome tracking"] --> G
+    C --> K
+```
 
-Renders an optional candlestick chart image highlighting the STRAT window (last 3 candles)
+### Processing workflow
 
-Key Features
-✅ STRAT Pattern Detection
+1. A scheduled or manual trigger initiates a scan, subject to market-session rules.
+2. Recent 15-minute price data is retrieved and evaluated for supported candle sequences.
+3. Options-chain metrics and additional contextual indicators enrich the detected pattern.
+4. Signal details are logged, and historical outcomes inform the confidence grade.
+5. A structured alert, optionally accompanied by a chart, is delivered to Discord.
+6. A separate outcome-tracking workflow records subsequent observations for later analysis.
 
-Candle classification: 1 (inside), 2u (up), 2d (down), 3 (outside)
+## Core functionality
 
-Pattern matching for common STRAT sequences including:
+### Market pattern detection
 
-3-1-2 reversals
+- Classifies candles as inside (1), directional (2u / 2d), or outside (3).
+- Detects documented sequences including 2-1-2, 3-1-2, 1-2-2, 2-2, and 3-2-2.
+- Evaluates recent 15-minute price action and labels the direction of detected patterns.
 
-2-1-2 continuation/reversal
+### Options and contextual analytics
 
-1-2-2 rev strat
+- Retrieves nearby options-chain data, including bid, ask, open interest, volume, and implied volatility.
+- Calculates delta, theta, gamma, and vega using Black–Scholes modeling when the required inputs are available.
+- Adds contextual observations such as relative volume, one-hour trend, reference-market correlation, earnings proximity, and Fibonacci confluence.
+- Includes underlying-price-based research levels in the structured alert.
 
-2-2 continuation/reversal
+### Persistence and historical evaluation
 
-3-2-2 reversals
+- Records detected signals in SQLite.
+- Tracks subsequent observations at 15, 30, and 45 minutes and at 1, 2, and 4 hours.
+- Captures closing prices and intrabar highs and lows for retrospective evaluation.
+- Assigns confidence grades (A+ through C+) based on historical pattern and ticker outcomes, with an extensible quality component.
 
-✅ Options Contract Suggestion + Greeks
+Confidence grades are historical research indicators, not calibrated probabilities or guarantees of future results.
 
-Pulls the nearest expiry chain and selects a strike nearest to spot (ATM-ish)
+### Automation and interface
 
-Extracts Bid/Ask, OI, Volume, IV
+- Scheduled scanning during supported market sessions.
+- Market-hours, holiday, weekend, and early-close logic.
+- Manual signal checks through Discord.
+- Example commands for test alerts and statistical summaries: `!test` and `!stats`.
+- Optional chart rendering highlighting the detected candle sequence.
 
-Computes Greeks via Black–Scholes when IV is available:
+## Example output
 
-Delta, Theta, Gamma, Vega
+The existing application screenshot illustrates the format of a Discord research alert. It is an example of the interface, not evidence of profitability.
 
-✅ Signal Context (Added to Alerts)
+<img width="480" alt="Example STRAT market analytics alert displayed in Discord" src="https://github.com/user-attachments/assets/103fd318-15e6-4c19-85a4-761561595ffa" />
 
-These do not necessarily block an alert, but provide better decision support:
+## Technology stack
 
-Volume spike detection vs recent 15m average
+| Layer | Technologies |
+| --- | --- |
+| Application logic | Python |
+| Market data | yfinance |
+| Data processing | pandas, pandas_ta |
+| Quantitative modeling | py_vollib, Black–Scholes |
+| Database | SQLite |
+| Scheduling | APScheduler |
+| Messaging and controls | discord.py |
+| Visualization | Matplotlib, mplfinance |
+| Calendar and timezone handling | holidays, pytz |
 
-1H trend confirmation (e.g., price vs 1H EMA20)
+## Engineering considerations
 
-Sector correlation alignment using SPY/QQQ reference moves
+- **Separation of concerns:** The documented workflow distinguishes data retrieval, analytical logic, persistence, outcome evaluation, and notifications.
+- **Repeatability:** Scheduled scans and structured records support consistent research workflows.
+- **Data availability:** Market data and model calculations depend on the quality, completeness, and timeliness of external inputs.
+- **Maintainability:** Historical records provide a basis for evaluating configuration changes and refining analytical rules.
+- **Intellectual property:** The public showcase intentionally excludes proprietary source code and implementation details.
 
-Earnings proximity warnings (e.g., earnings within ~3 trading days)
+## Development roadmap
 
-Fibonacci confluence labeling (display-only confluence)
+The following items are proposed improvements, not claims of completed functionality.
 
-✅ Confidence Grading System (A+ → C+)
+- Multi-timeframe confirmation and expanded contextual analysis.
+- Refined research-level and confidence-scoring logic.
+- Improved market-data provider reliability.
+- Expanded Discord controls and reporting.
+- Additional documentation, validation, and reproducible testing.
 
-Each alert includes a confidence score based on stored results:
+The existing documentation also describes an optional weekly configuration optimizer; its current execution status has not been established in this showcase.
 
-Pattern historical win rate (weighted)
+## Professional relevance
 
-Ticker historical win rate (weighted)
+This independent project complements my enterprise software implementation and technology consulting experience by demonstrating practical capabilities in:
 
-Filter/quality component (expandable)
+**Python development · Systems integration · Database-backed applications · Data analytics · Process automation · Technical documentation · Solution architecture**
 
-✅ Outcome Tracking + Learning (Database-backed)
+## Source code & demonstrations
 
-The bot logs detections into a database and later records outcomes at multiple checkpoints:
+The full application source code is private. Recruiters and potential collaborators are welcome to contact me to discuss the architecture or request an appropriate demonstration.
 
-+15m / +30m / +45m / +1h / +2h / +4h
+- [LinkedIn — Clarence Burnett](https://www.linkedin.com/in/clarence-burnett/)
+- [GitHub — DonClaro](https://github.com/DonClaro)
+- [Discord community](https://discord.gg/szXvcmYA)
 
-Captures close + intrabar high/low so you can evaluate wicks and drawdowns
+---
 
-✅ Automation + Manual Control
-
-Auto-scheduled scans during market hours
-
-Manual “Run Signal Check” button in Discord
-
-Commands for testing and performance reporting (examples):
-
-!test (sample alerts)
-
-!stats (filter and performance summary)
-
-Market Hours / Holiday Logic
-
-The scanner is designed to skip:
-
-Weekends
-
-US market holidays
-
-Outside market hours
-
-Half-day closes (e.g., day after Thanksgiving, Christmas Eve) with early close behavior
-
-Architecture Overview
-
-High-level flow:
-
-Scheduler triggers a scan (e.g., every 15 minutes during market hours)
-
-For each ticker:
-
-Download recent 15m data
-
-Detect STRAT pattern
-
-Choose option contract + compute Greeks
-
-Compute context signals (volume spike, trend, correlation, earnings, fib confluence)
-
-Compute exits (SL/TPs)
-
-Log to DB
-
-Compute confidence grade from historical outcomes
-
-Render chart image (optional)
-
-Send Discord alert
-
-Outcome tracking job runs periodically to backfill results for grading and optimization
-
-Weekly optimizer job tunes configuration and suppression rules over time (optional)
-
-Tech Stack
-
-Python
-
-Market data / options chains: yfinance
-
-Data processing: pandas, pandas_ta
-
-Discord bot + UI: discord.py
-
-Scheduling: APScheduler
-
-Charting: mplfinance, matplotlib (headless mode)
-
-Options math: py_vollib (Black–Scholes + Greeks)
-
-Holidays/time: holidays, pytz
-
-Persistence + learning: SQLite (via custom database.py module)
-
-Repository Status / Source Code Access
-
-🔒 Private Codebase
-The full source code is private to protect proprietary logic and implementation details. If you are:
-
-a recruiter,
-
-a potential collaborator,
-
-or you’d like a demo / architecture walkthrough,
-
-please reach out and I can share a walkthrough, sample outputs, or discuss the system design.
-
-Screenshots
-
-Add screenshots here (recommended):
-
-Discord alert example
-
-Chart example with STRAT candle labels
-
-Example:
-
-<img width="571" height="663" alt="image" src="https://github.com/user-attachments/assets/103fd318-15e6-4c19-85a4-761561595ffa" />
-
-
-Roadmap (Optional)
-
-Add multi-timeframe scanning (5m/30m/1h) as confirmers
-
-Improve exit logic (ATR, structure-based stops, R-multiples)
-
-Improve grading model (separate scoring for trend-aligned vs countertrend)
-
-Replace yfinance with a faster data source for reliability
-
-Add slash commands and richer Discord UI
-
-Disclaimer
-
-This project is for educational and research purposes only and is not financial advice. Trading involves risk. You are responsible for any decisions made using these outputs.
-
-Contact
-
-If you want to connect or see a demo:
-
-LinkedIn:(https://www.linkedin.com/in/clarence-burnett/)
-
-GitHub:(https://github.com/DonClaro/strat-trading-bot-showcase)
-
-Discord: https://discord.gg/szXvcmYA
+**Disclaimer:** This application is an independent educational and research project. It does not provide personalized financial advice. Market data may be incomplete or delayed, and historical observations do not guarantee future performance.
